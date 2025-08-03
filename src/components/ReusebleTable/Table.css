@@ -1,0 +1,119 @@
+/* Container & Card */
+.data-table-container {
+  font-family: Arial, sans-serif;
+  margin: 1.25rem auto;
+  padding: 1rem;
+  background-color: #f3f4f6;
+  border-radius: 1rem;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+  max-width: 96rem;
+}
+
+/* Table Layout */
+.data-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+/* Headers */
+.data-table th {
+  text-align: left;
+  background: #4f46e5;
+  color: white;
+  padding: 0.75rem 1rem;
+  font-weight: 600;
+  font-size: 1rem;
+  
+}
+
+
+
+/* Rows and Cells */
+.data-table td {
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid #e5e7eb;
+  font-size: 0.95rem;
+  color: #374151;
+}
+
+.data-table tr:nth-child(even) {
+  background-color: #f9fafb;
+}
+
+.data-table tr:hover {
+  background-color: #e0e7ff;
+  transition: background-color 0.2s ease-in-out;
+}
+
+/* No-data row */
+.no-column {
+  text-align: center;
+  font-weight: 600;
+  background-color: #e0e7ff;
+  color: #374151;
+  padding: 1rem;
+}
+
+/* Pagination */
+.page-item {
+  display: inline-block;
+  margin: 0 0.25rem;
+}
+
+.page-link {
+  display: inline-block;
+  padding: 0.5rem 0.75rem;
+  background: linear-gradient(to right, #2563eb, #4f46e5);
+  color: white;
+  border-radius: 0.5rem;
+  text-decoration: none;
+  font-size: 0.9rem;
+}
+
+.page-link:hover,
+.page-item.active .page-link {
+  background-color: #4f46e5;
+}
+
+/* Search Input */
+.search-container {
+  position: relative;
+  width: 250px;
+  margin-right: 1rem;
+}
+
+.search-container input {
+  width: 100%;
+  height: 2.5rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid #d1d5db;
+  border-radius: 1.5rem;
+  box-shadow: 0 0 10px rgba(187, 187, 187, 0.25);
+  font-size: 0.95rem;
+}
+
+.search-container-icon {
+  position: absolute;
+  top: 50%;
+  right: 0.75rem;
+  transform: translateY(-50%);
+  pointer-events: none;
+  color: #6b7280;
+}
+
+/* Dropdown Options */
+.selectoptions {
+  height: 2.5rem;
+  padding: 0 1rem;
+  border: none;
+  /* background: linear-gradient(to right, #2563eb, #4f46e5); */
+  color: white;
+  border-radius: 0 1.5rem 1.5rem 0;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.selectoptions:hover {
+  background-color: #4f46e5;
+}

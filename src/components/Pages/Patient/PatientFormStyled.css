@@ -1,0 +1,56 @@
+.card {
+    background: white;
+    border-radius: 20px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    padding: 30px;
+    margin-bottom: 40px;
+  }
+  
+  .card-header {
+    font-size: 24px;
+    font-weight: bold;
+    color: #063970;
+    margin-bottom: 20px;
+  }
+  
+  .form-main {
+    display: grid;
+    gap: 20px;
+  }
+  
+  .grid-3 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 20px;
+  }
+  
+  .full-width {
+    grid-column: span 3;
+  }
+  
+  .checkbox-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  
+  .form-footer {
+    margin-top: 30px;
+    text-align: right;
+  }
+  
+  .btn-primary {
+    background-color: #1976d2;
+    color: white;
+    padding: 10px 20px;
+    font-size: 16px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  
+  .btn-primary.large {
+    font-size: 18px;
+    padding: 12px 24px;
+  }
+  
