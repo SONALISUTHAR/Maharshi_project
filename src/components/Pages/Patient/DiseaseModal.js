@@ -50,6 +50,8 @@ const DiseaseModal = ({
     setTitle(e.target.value);
   };
 
+
+
   const handleAddNewDisease = async () => {
     const diseaseToSave = title.trim();
 
@@ -64,7 +66,7 @@ const DiseaseModal = ({
     }
 
     try {
-      const requestData = { title: diseaseToSave, name: diseaseToSave };
+      const requestData = { title: diseaseToSave,  };
       const response = await Post('disease', requestData);
 
       if (response && (response.status === 201 || response.status === 200 || response.id)) {

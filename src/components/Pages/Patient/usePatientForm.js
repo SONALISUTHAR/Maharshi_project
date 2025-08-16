@@ -11,7 +11,7 @@ const usePatientForm = () => {
     address_id: "",
     address_display: "",
     family_history: "",
-    patient_history: "",
+    past_history: "",
     case_city: "",
     case_no: "",
     opening_balance: "",
@@ -66,29 +66,56 @@ const usePatientForm = () => {
     }));
   };
 
-  const updateFamilyHistory = (historyText) => {
-    setFormData((prev) => ({
+  // const updateFamilyHistory = (historyUUIDs) => {
+  //   setFormData((prev) => ({
+  //     ...prev,
+  //     family_history: Array.isArray(historyUUIDs) ? historyUUIDs : [],
+  //   }));
+  // };
+  const updateFamilyHistory = (familyHistoryId) => {
+    console.log("updateFamilyHistory called with:", familyHistoryId); // Debug log
+    setFormData((prev) => {
+      const updatedData = {
+        ...prev,
+        family_history: familyHistoryId, // Store the family history ID
+      };
+      console.log("Updated formData.family_history:", updatedData.family_history); // Debug log
+      return updatedData;
+    });
+  };
+  // const updateFamilyHistory = (historyText) => {
+  //   setFormData((prev) => ({
+  //     ...prev,
+  //     family_history: prev.family_history
+  //       ? `${prev.family_history}; ${historyText}`
+  //       : historyText,
+  //   }));
+  // };
+  // const updateFamilyHistory = (historyUUIDs) => {
+  //   setFormData((prev) => ({
+  //     ...prev,
+  //     family_history: Array.isArray(historyUUIDs)
+  //       ? historyUUIDs
+  //       : prev.family_history
+  //   }));
+  // };
+
+  const updatePastHistory = (historyUUIDs) => {
+    setFormData(prev => ({
       ...prev,
-      family_history: prev.family_history
-        ? `${prev.family_history}; ${historyText}`
-        : historyText,
+      past_history: Array.isArray(historyUUIDs)
+        ? historyUUIDs
+        : prev.past_history
     }));
   };
-
-  const updatePatientHistory = (historyText) => {
-    setFormData((prev) => ({
-      ...prev,
-      patient_history: prev.patient_history
-        ? `${prev.patient_history}, ${historyText}`
-        : historyText,
-    }));
-  };
-
+  
   const handleSubmit = async (e) => {
     e.preventDefault();
   
-    const familyHistoryUUIDs = familyHistoryData.disease.map((d) => d.id || d);
-  
+    // Debug logs
+    console.log("Form data before submit:", formData);
+    console.log("Family history value:", formData.family_history);
+    
     const payload = {
       name: formData.name,
       gender: formData.gender,
@@ -96,8 +123,8 @@ const usePatientForm = () => {
       date_of_birth: formData.date_of_birth,
       age: formData.age,
       address: formData.address_id,
-      family_history: familyHistoryUUIDs.length > 0 ? familyHistoryUUIDs : [],
-      patient_history: formData.patient_history,
+      family_history: formData.family_history ? [formData.family_history] : [], // Put single ID in array
+      past_history: Array.isArray(formData.past_history) ? formData.past_history : [],
       case_city: formData.case_city,
       case_no: formData.case_no,
       opening_balance: formData.opening_balance,
@@ -105,6 +132,9 @@ const usePatientForm = () => {
       reference_name: formData.reference_name,
       note: formData.note,
     };
+
+    // Debug log for payload
+    console.log("Payload being sent:", payload);
   
     try {
       const response = await Post("patient", payload);
@@ -121,6 +151,45 @@ const usePatientForm = () => {
       toast.error("Failed to save patient data: " + JSON.stringify(error.response?.data || error.message));
     }
   };
+
+  // const handleSubmit = async (e) => {
+  //   e.preventDefault();
+  
+  //   const familyHistoryUUIDs = familyHistoryData.disease.map((d) => d.id || d);
+  
+  //   const payload = {
+  //     name: formData.name,
+  //     gender: formData.gender,
+  //     contact_no: formData.contact_no,
+  //     date_of_birth: formData.date_of_birth,
+  //     age: formData.age,
+  //     address: formData.address_id,
+  //     family_history: Array.isArray(formData.family_history) ? formData.family_history : [],
+  //     // family_history: Array.isArray(formData.family_history) ? formData.family_history : [],
+  // past_history: Array.isArray(formData.past_history) ? formData.past_history : [],
+  //     case_city: formData.case_city,
+  //     case_no: formData.case_no,
+  //     opening_balance: formData.opening_balance,
+  //     is_nri: formData.is_nri,
+  //     reference_name: formData.reference_name,
+  //     note: formData.note,
+  //   };
+  
+  //   try {
+  //     const response = await Post("patient", payload);
+  
+  //     if (response.status === 201) {
+  //       toast.success("Patient data saved successfully!");
+  //       setFormData(initialFormData);
+  //       fetchPatientData(); 
+  //     } else {
+  //       toast.error("Failed to save patient data. Please try again.");
+  //     }
+  //   } catch (error) {
+  //     console.error("Error submitting patient data:", error.response?.data || error);
+  //     toast.error("Failed to save patient data: " + JSON.stringify(error.response?.data || error.message));
+  //   }
+  // };
   
   useEffect(() => {
     fetchPatientData();
@@ -141,7 +210,7 @@ const usePatientForm = () => {
     fetchPatientData,
     updateAddress,
     updateFamilyHistory,
-    updatePatientHistory,
+    updatePastHistory,
     handleSubmit,
     Post,
     Get,
@@ -151,3 +220,6 @@ const usePatientForm = () => {
 };
 
 export default usePatientForm;
+
+
+

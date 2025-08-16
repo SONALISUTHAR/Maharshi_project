@@ -81,46 +81,58 @@ const FamilyHistoryModal = ({
   };
 
   const handleSave = async () => {
-    const trimmedMember = familyHistoryData.member.trim();
-    const trimmedNotes = familyHistoryData.notes.trim();
-
+    const trimmedMember = familyHistoryData.member?.trim() || "";
+    const trimmedNotes = familyHistoryData.notes?.trim() || "";
+    const diseasesArray = Array.isArray(familyHistoryData.disease) ? familyHistoryData.disease : [];
+  
     if (!trimmedMember) {
       toast("Please enter a family member.", { icon: 'ℹ️' });
       return;
     }
-
-    if (familyHistoryData.disease.length === 0) {
+  
+    if (diseasesArray.length === 0) {
       toast("Please add at least one disease.", { icon: 'ℹ️' });
       return;
     }
-
+  
     try {
       const payload = {
         member: trimmedMember,
-        disease: familyHistoryData.disease.map(d => d.id),
+        disease: diseasesArray.map(d => d.id),
         notes: trimmedNotes
       };
-
+  
       const savedData = await Post("familyHistory", payload);
-
-      const diseaseTitles = Array.isArray(savedData.disease_title) && savedData.disease_title.length > 0
+      
+      console.log("Family history API response:", savedData); // Debug log
+  
+      // Get the family history ID from the response
+      // The ID is in savedData.data.id based on your axios response structure
+      const familyHistoryId = savedData.data?.id || savedData.data?.uuid || savedData.id || savedData.uuid;
+      
+      console.log("Extracted family history ID:", familyHistoryId); // Debug log
+      
+      const savedDiseaseTitles = Array.isArray(savedData?.disease_title) && savedData.disease_title.length > 0
         ? savedData.disease_title.join(", ")
-        : familyHistoryData.disease.map(d => d.title).join(", ");
-
-      const historyText = `${trimmedMember}: ${diseaseTitles}`;
-
-      onSave(historyText, savedData.disease, trimmedNotes);
+        : diseasesArray.map(d => d.title).join(", ");
+  
+      const historyText = `${trimmedMember}: ${savedDiseaseTitles}`;
+  
+      // Pass the family history ID instead of disease UUIDs
+      onSave(familyHistoryId, diseasesArray, trimmedNotes, historyText);
       toast.success("Family history saved successfully.");
-
+  
+      // Clear form state
       setFamilyHistoryData({ member: "", disease: [], notes: "" });
       setDiseaseInput("");
       setDiseases([]);
-
+  
     } catch (error) {
       console.error("Error saving family history:", error);
       toast.error("Error saving family history: " + (error.message || "Unknown error"));
     }
   };
+  
 
   return (
     <Modal show={show} onHide={onHide} size="lg">

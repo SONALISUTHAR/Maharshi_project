@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import usePatientForm from './usePatientForm';
 import AddressModal from './AddressModal';
 import FamilyHistoryModal from './FamilyHistoryModal';
@@ -30,13 +30,14 @@ const PatientForm = () => {
     fetchPatientData,
     updateAddress,
     updateFamilyHistory,
-    updatePatientHistory,
+    updatePastHistory,
     handleSubmit,
     Post,
     Get,
     getAPI
   } = usePatientForm();
-
+  const [pastHistoryTitles, setPastHistoryTitles] = useState([]);
+  const [familyHistoryTitles, setFamilyHistoryTitles] = useState([]);
   const columns = [
     { field: "name", header: "Patient Name" },
     { field: "contact_no", header: "Contact No" },
@@ -89,17 +90,52 @@ const PatientForm = () => {
 
     }
   };
+// Update this function in PatientForm.js
 
-  const handleFamilyHistoryModalSave = (historyText, diseaseUUIDs, notes) => {
-    updateFamilyHistory(historyText); 
-    setShowFamilyHistoryModal(false);
+const handleFamilyHistoryModalSave = (familyHistoryId, diseaseObjs, notes, historyText) => {
+  console.log("handleFamilyHistoryModalSave called with:", {
+    familyHistoryId,
+    diseaseObjs,
+    notes,
+    historyText
+  }); // Debug log
+  
+  setFamilyHistoryTitles(diseaseObjs.map(d => d.title)); // For display only
+  updateFamilyHistory(familyHistoryId); // Set family history ID in formData
+  setShowFamilyHistoryModal(false);
+  
+  console.log("Family history updated, closing modal"); // Debug log
+};
+ 
+  // const handleFamilyHistoryModalSave = (diseaseUUIDs, diseaseObjs, notes) => {
+  //   setFamilyHistoryTitles(diseaseObjs.map(d => d.title)); // For display only
+  //   updateFamilyHistory(diseaseUUIDs); // Set array of UUIDs in formData
+  //   setShowFamilyHistoryModal(false);
+  // };
+
+  // const handleDiseaseModalSave = (selectedDiseases) => {
+  //   const diseaseTitles = selectedDiseases.map(d => d.title).join(', ');
+  //   updatePastHistory(diseaseTitles); 
+  //   setShowDiseaseModal(false);
+  // };
+
+  // const handleDiseaseModalSave = (selectedDiseases) => {
+  //   // Get array of disease UUIDs
+  //   const diseaseUUIDs = selectedDiseases.map(d => d.id || d);
+  //   updatePastHistory(diseaseUUIDs); // Pass array
+  //   setShowDiseaseModal(false);
+  // };
+
+  // In PatientForm, keep a separate state for pastHistoryTitles
+
+
+  const handleDiseaseModalSave = (selectedDiseases) => {
+    const diseaseUUIDs = selectedDiseases.map(d => d.id || d);
+    setPastHistoryTitles(selectedDiseases.map(d => d.title)); // Store titles for display
+    updatePastHistory(diseaseUUIDs);
+    setShowDiseaseModal(false);
   };
 
-const handleDiseaseModalSave = (selectedDiseases) => {
-  const diseaseTitles = selectedDiseases.map(d => d.title).join(', ');
-  updatePatientHistory(diseaseTitles); 
-  setShowDiseaseModal(false);
-};
 
   return (
     <div className="container mt-5">
@@ -166,6 +202,8 @@ const handleDiseaseModalSave = (selectedDiseases) => {
                 <label className="form-label">
                   <MapPin size={30} className="icon-small" /> Address
                 </label>
+
+
                 <input type="text" name="address_display" className="form-control" value={formData.address_display} readOnly onClick={toggleModal(setShowModal)} placeholder="Click to add address" style={{ cursor: 'pointer' }} />
               </div>
 
@@ -173,14 +211,24 @@ const handleDiseaseModalSave = (selectedDiseases) => {
                 <label className="form-label">
                   <HeartPulse size={30} className="icon-small" /> Family History
                 </label>
-                <input type="text" name="family_history" className="form-control" value={formData.family_history} readOnly onClick={toggleModal(setShowFamilyHistoryModal)} placeholder="Click to add family history" style={{ cursor: 'pointer' }} />
+                <input
+                  type="text"
+                  name="family_history"
+                  className="form-control"
+                  value={familyHistoryTitles.join(', ')}
+                  readOnly
+                  onClick={toggleModal(setShowFamilyHistoryModal)}
+                  placeholder="Click to add family history"
+                  style={{ cursor: 'pointer' }}
+                />
+                {/* <input type="text" name="family_history" className="form-control" value={formData.family_history} readOnly onClick={toggleModal(setShowFamilyHistoryModal)} placeholder="Click to add family history" style={{ cursor: 'pointer' }} /> */}
               </div>
 
               <div>
                 <label className="form-label">
                   <BookOpen size={30} className="icon-small" /> Past History
                 </label>
-                <input type="text" name="patient_history" className="form-control" value={formData.patient_history} readOnly onClick={toggleModal(setShowDiseaseModal)} placeholder="Click to add past history" style={{ cursor: 'pointer' }} />
+                <input type="text" name="past_history" className="form-control" value={formData.past_history} readOnly onClick={toggleModal(setShowDiseaseModal)} placeholder="Click to add past history" style={{ cursor: 'pointer' }} />
               </div>
 
               <div>
@@ -282,7 +330,7 @@ const handleDiseaseModalSave = (selectedDiseases) => {
         </div>
       </div>
 
-      {}
+      { }
       <AddressModal
         show={showModal}
         onHide={() => setShowModal(false)}
@@ -309,10 +357,10 @@ const handleDiseaseModalSave = (selectedDiseases) => {
         getAPI={getAPI}
       />
 
-        <div className="mt-5">
-          <h4>Patient Records</h4>
-          <Table columns={columns} data={showData} />
-        </div>
+      <div className="mt-5">
+        <h4>Patient Records</h4>
+        <Table columns={columns} data={showData} />
+      </div>
 
     </div>
   );
