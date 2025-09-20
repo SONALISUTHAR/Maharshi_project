@@ -1,0 +1,23 @@
+{
+  "api": {
+    "host": "http://127.0.0.1:8000",
+    "patient": "/api/v1/patient/",
+    "address": "/api/v1/address/",
+    "disease": "/api/v1/disease/",
+    "familyHistory": "/api/v1/familyHistory/",
+    "company": "/api/v1/company/",
+    "medicine": "/api/v1/medicine/",
+    "medicineCategory": "/api/v1/medicineCategory/",
+    "medicineInstruction": "/api/v1/medicineInstruction/",
+    "getDataForOpd": "/api/v1/getDataForOpd/",
+    "symptoms": "/api/v1/symptoms/",
+    "symptomsToPatient": "/api/v1/symptomsToPatient/",
+    "diagnosis":"/api/v1/diagnosis/",
+    "medicineToPatient":"/api/v1/medicineToPatient/",
+    "opd":"/api/v1/opd/",
+    "payFees":"/api/v1/payFees/"
+  },
+  "version": "1.0",
+  "debug": true,
+  "appName": "maharshi manager "
+}
