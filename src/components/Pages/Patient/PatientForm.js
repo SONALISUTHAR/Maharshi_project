@@ -4,6 +4,7 @@ import AddressModal from './AddressModal';
 import FamilyHistoryModal from './FamilyHistoryModal';
 import DiseaseModal from './DiseaseModal';
 import Table from "../../ReusebleTable/Table";
+import toast from 'react-hot-toast';
 import {
   Building2,
   FileText,
@@ -11,6 +12,8 @@ import {
   UserRound,
   StickyNote,
   Globe,
+  getAPI,
+  Post,
   CalendarClock, User, Phone, CalendarDays, MapPin, HeartPulse, BookOpen, Home, FileSignature
 } from 'lucide-react';
 import '../Opd/MedicinePrescriptionForm.css'
@@ -51,62 +54,74 @@ const PatientForm = () => {
     if (formData.date_of_birth) {
       const birthDate = new Date(formData.date_of_birth);
       const today = new Date();
-      let age = today.getFullYear() - birthDate.getFullYear();
-      const m = today.getMonth() - birthDate.getMonth();
 
-      if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
-        age--;
+      let years = today.getFullYear() - birthDate.getFullYear();
+      let months = today.getMonth() - birthDate.getMonth();
+      let days = today.getDate() - birthDate.getDate();
+
+      if (days < 0) {
+        months--;
+      }
+
+      if (months < 0) {
+        years--;
+        months += 12;
+      }
+
+      let ageString = '';
+      if (years > 0) {
+        ageString += `${years} year${years > 1 ? 's' : ''}`;
+        if (months > 0) {
+          ageString += `, ${months} month${months > 1 ? 's' : ''}`;
+        }
+      } else if (months > 0) {
+        ageString = `${months} month${months > 1 ? 's' : ''}`;
+      } else {
+        ageString = 'Less than a month';
       }
 
       setFormData(prev => ({
         ...prev,
-        age: age >= 0 ? age : ""
+        age: ageString
       }));
     }
   }, [formData.date_of_birth]);
 
-  const handleAddressModalSave = async () => {
+
+  const handleAddressModalSave = async (selectedAddress) => {
     try {
-      const payload = {
-        area1: formData.area1?.trim() || "",
-        area2: formData.area2?.trim() || "",
-        pincode: formData.pincode?.trim() || "",
-        city: formData.city?.trim() || "",
-        state: formData.state?.trim() || "",
-        country: formData.country?.trim() || "",
-      };
-
-      const response = await Post('address', payload);
-
-      if (response.status === 201) {
-        const addressId = response.data.id || response.data.uuid;
-        const fullAddress = `${payload.area1}, ${payload.area2 ? payload.area2 + ", " : ""}${payload.city}, ${payload.state}, ${payload.country} - ${payload.pincode}`;
-
-        updateAddress(addressId, fullAddress);
-        setShowModal(false);
+      if (!selectedAddress || !selectedAddress.id) {
+        toast.error("No address selected.");
+        return;
       }
-    } catch (error) {
-      console.error("Error creating address:", error.response?.data || error);
 
+      const fullAddress = `${selectedAddress.area1}, ${selectedAddress.area2 ? selectedAddress.area2 + ", " : ""}${selectedAddress.city}, ${selectedAddress.state}, ${selectedAddress.country} - ${selectedAddress.pincode}`;
+
+      updateAddress(selectedAddress.id, fullAddress); // update in formData
+      setShowModal(false);
+    } catch (error) {
+      console.error("Error saving address:", error);
+      toast.error("Error while saving selected address.");
     }
   };
-// Update this function in PatientForm.js
 
-const handleFamilyHistoryModalSave = (familyHistoryId, diseaseObjs, notes, historyText) => {
-  console.log("handleFamilyHistoryModalSave called with:", {
-    familyHistoryId,
-    diseaseObjs,
-    notes,
-    historyText
-  }); // Debug log
-  
-  setFamilyHistoryTitles(diseaseObjs.map(d => d.title)); // For display only
-  updateFamilyHistory(familyHistoryId); // Set family history ID in formData
-  setShowFamilyHistoryModal(false);
-  
-  console.log("Family history updated, closing modal"); // Debug log
-};
- 
+  // Update this function in PatientForm.js
+
+  const handleFamilyHistoryModalSave = (familyHistoryId, diseaseObjs, notes, historyText) => {
+    console.log("handleFamilyHistoryModalSave called with:", {
+      familyHistoryId,
+      diseaseObjs,
+      notes,
+      historyText
+    }); // Debug log
+
+    setFamilyHistoryTitles(diseaseObjs.map(d => d.title)); // For display only
+    updateFamilyHistory(familyHistoryId); // Set family history ID in formData
+    setShowFamilyHistoryModal(false);
+
+    console.log("Family history updated, closing modal"); // Debug log
+  };
+
   // const handleFamilyHistoryModalSave = (diseaseUUIDs, diseaseObjs, notes) => {
   //   setFamilyHistoryTitles(diseaseObjs.map(d => d.title)); // For display only
   //   updateFamilyHistory(diseaseUUIDs); // Set array of UUIDs in formData
@@ -188,7 +203,7 @@ const handleFamilyHistoryModalSave = (familyHistoryId, diseaseObjs, notes, histo
                   <CalendarClock size={30} className="icon-small" /> Age
                 </label>
                 <input
-                  type="number"
+                  type="text"
                   name="age"
                   className="form-control"
                   value={formData.age || ''}
@@ -196,6 +211,7 @@ const handleFamilyHistoryModalSave = (familyHistoryId, diseaseObjs, notes, histo
                   readOnly
                   style={{ backgroundColor: 'lightgray' }}
                 />
+
               </div>
 
               <div>
@@ -228,7 +244,18 @@ const handleFamilyHistoryModalSave = (familyHistoryId, diseaseObjs, notes, histo
                 <label className="form-label">
                   <BookOpen size={30} className="icon-small" /> Past History
                 </label>
-                <input type="text" name="past_history" className="form-control" value={formData.past_history} readOnly onClick={toggleModal(setShowDiseaseModal)} placeholder="Click to add past history" style={{ cursor: 'pointer' }} />
+                <input
+                  type="text"
+                  name="past_history"
+                  className="form-control"
+                  value={pastHistoryTitles.join(', ')}
+                  readOnly
+                  onClick={toggleModal(setShowDiseaseModal)}
+                  placeholder="Click to add past history"
+                  style={{ cursor: 'pointer' }}
+                />
+
+                {/* <input type="text" name="past_history" className="form-control" value={formData.past_history} readOnly onClick={toggleModal(setShowDiseaseModal)} placeholder="Click to add past history" style={{ cursor: 'pointer' }} /> */}
               </div>
 
               <div>
@@ -337,6 +364,8 @@ const handleFamilyHistoryModalSave = (familyHistoryId, diseaseObjs, notes, histo
         formData={formData}
         handleChange={handleChange}
         onSave={handleAddressModalSave}
+        getAPI={getAPI}
+        Post={Post}
       />
 
       <FamilyHistoryModal

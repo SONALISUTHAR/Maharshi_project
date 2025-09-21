@@ -11,7 +11,25 @@ const useOpd = () => {
   const [isLoadingPatients, setIsLoadingPatients] = useState(false);
   const [searchError, setSearchError] = useState('');
   const [showData, setShowData] = useState([]);
-  
+  const [paymentType, setPaymentType] = useState('individual');
+const [paymentData, setPaymentData] = useState({
+  individual: null,
+  group: null
+});
+const [paymentFormData, setPaymentFormData] = useState({
+  date: new Date().toISOString().split('T')[0],
+  amount_pay: 0,
+  payment_mode: 'unpaied',
+  notes: '',
+  today_fee: 0
+});
+
+// Print prescription modal state
+const [printModalState, setPrintModalState] = useState({
+  isOpen: false,
+  prescriptionData: null,
+  isLoading: false
+});
   // Add state for patient symptoms
   const [patientSymptoms, setPatientSymptoms] = useState([]);
 
@@ -97,17 +115,68 @@ const useOpd = () => {
     setFilteredPatients(filtered);
   };
 
+  // const handlePatientSelect = async (patient) => {
+  //   setSelectedPatient(patient);
+  //   setSearchTerm(patient.name);
+  //   setFilteredPatients([]);
+
+  //   try {
+  //     const apiUrl = `${getAPI("getDataForOpd")}?patient_id=${patient.id}`;
+  //     const response = await Get(apiUrl);
+
+  //     const data = response?.data || response;
+  //     console.log(data)
+      
+  //     if (data?.patient) {
+  //       const fullPatient = data.patient;
+  //       setPatientFormData({
+  //         patientName: fullPatient.name || '',
+  //         gender: fullPatient.gender || '',
+  //         address: fullPatient.address_area1 || '',
+  //         dob: fullPatient.date_of_birth || '',
+  //         caseNo: fullPatient.case_no || '',
+  //         caseCity: fullPatient.case_city || '',
+  //         contactNo: fullPatient.contact_no || '',
+  //         familyHistory: (fullPatient.family_history_member || [])
+  //         .map(fm => `${fm.member}: ${fm.diseases.join(', ')}`)
+  //         .join('; '),
+        
+  //         pastHistory: (fullPatient.past_history_disease || []).join(', '),
+  //       });
+  //     }
+
+  //     // Process and set patient symptoms
+  //     if (data?.all_symptoms_to_patient) {
+  //       const formattedSymptoms = data.all_symptoms_to_patient.map(symptom => ({
+  //         id: symptom.id,
+  //         category: symptom.category_title,
+  //         categoryId: symptom.category, // Keep the original category ID for reference
+  //         subcategories: symptom.subcategories || []
+  //       }));
+  //       setPatientSymptoms(formattedSymptoms);
+  //     } else {
+  //       setPatientSymptoms([]);
+  //     }
+  //   } catch (error) {
+  //     console.error('Error fetching detailed patient data:', error);
+  //     setSearchError('Failed to load patient details.');
+  //     setPatientSymptoms([]);
+  //   }
+  // };
+
+
+
   const handlePatientSelect = async (patient) => {
     setSelectedPatient(patient);
     setSearchTerm(patient.name);
     setFilteredPatients([]);
-
+  
     try {
       const apiUrl = `${getAPI("getDataForOpd")}?patient_id=${patient.id}`;
       const response = await Get(apiUrl);
-
+  
       const data = response?.data || response;
-      console.log(data)
+      console.log(data);
       
       if (data?.patient) {
         const fullPatient = data.patient;
@@ -119,22 +188,44 @@ const useOpd = () => {
           caseNo: fullPatient.case_no || '',
           caseCity: fullPatient.case_city || '',
           contactNo: fullPatient.contact_no || '',
-          familyHistory: (fullPatient.family_history || []).join(', '),
-          pastHistory: (fullPatient.past_history || []).join(', '),
+          familyHistory: (fullPatient.family_history_member || [])
+            .map(fm => `${fm.member}: ${fm.diseases.join(', ')}`)
+            .join('; '),
+          pastHistory: (fullPatient.past_history_disease || []).join(', '),
         });
       }
-
+  
       // Process and set patient symptoms
       if (data?.all_symptoms_to_patient) {
         const formattedSymptoms = data.all_symptoms_to_patient.map(symptom => ({
           id: symptom.id,
           category: symptom.category_title,
-          categoryId: symptom.category, // Keep the original category ID for reference
+          categoryId: symptom.category,
           subcategories: symptom.subcategories || []
         }));
         setPatientSymptoms(formattedSymptoms);
       } else {
         setPatientSymptoms([]);
+      }
+  
+      // Set payment data
+      if (data?.latest_account) {
+        setPaymentData(prev => ({
+          ...prev,
+          individual: data.latest_account
+        }));
+        // Initialize today_fee in paymentFormData when API data is loaded
+        setPaymentFormData(prev => ({
+          ...prev,
+          today_fee: data.latest_account.today_fee || 0
+        }));
+      }
+  
+      if (data?.latest_group_account) {
+        setPaymentData(prev => ({
+          ...prev,
+          group: data.latest_group_account
+        }));
       }
     } catch (error) {
       console.error('Error fetching detailed patient data:', error);
@@ -142,7 +233,78 @@ const useOpd = () => {
       setPatientSymptoms([]);
     }
   };
+  // const handlePaymentSubmit = async (patientId, amount, paymentMode, notes) => {
+  //   try {
+  //     const paymentPayload = {
+  //       patient: patientId,
+  //       date: new Date().toISOString().split('T')[0],
+  //       amount_pay: amount,
+  //       payment_mode: paymentMode,
+  //       notes: notes || ''
+  //     };
+  
+  //     const response = await Post('payFees', paymentPayload);
+  //     return response;
+  //   } catch (error) {
+  //     console.error('Error submitting payment:', error);
+  //     throw error;
+  //   }
+  // };
 
+
+  const handlePaymentSubmit = async (patientId, amount, paymentMode, notes , date) => {
+    try {
+      // Only submit payment if amount is greater than 0
+      if (amount <= 0) {
+        console.log('No payment to submit (amount is 0 or negative)');
+        return { status: 200, message: 'No payment submitted' };
+      }
+  
+      const paymentPayload = {
+        patient: patientId,
+        date: new Date().toISOString().split('T')[0],
+        amount_pay: amount,
+        payment_mode: paymentMode,
+        notes: notes || ''
+      };
+
+      const response = await Post('payFees', paymentPayload);
+      return response;
+    } catch (error) {
+      console.error('Error submitting payment:', error);
+      throw error;
+    }
+  };
+
+  // Handle medicine prescription submit with print modal
+  const handleMedicinePrescriptionSubmit = async (patientId, date = null) => {
+    try {
+      setPrintModalState(prev => ({ ...prev, isLoading: true }));
+      
+      const currentDate = date || new Date().toISOString().split('T')[0];
+      const apiUrl = `${getAPI("rxPrint")}?patient_id=${patientId}&date=${currentDate}`;
+      const response = await Get(apiUrl);
+      
+      setPrintModalState({
+        isOpen: true,
+        prescriptionData: response,
+        isLoading: false
+      });
+    } catch (error) {
+      console.error('Error fetching prescription data:', error);
+      setPrintModalState(prev => ({ ...prev, isLoading: false }));
+      alert('Error fetching prescription data');
+    }
+  };
+
+  // Close print modal
+  const closePrintModal = () => {
+    setPrintModalState({
+      isOpen: false,
+      prescriptionData: null,
+      isLoading: false
+    });
+  };
   const handleSearchChange = (e) => {
     const value = e.target.value;
     setSearchTerm(value);
@@ -359,6 +521,12 @@ const useOpd = () => {
     fetchPatientData,
     openModal,
     closeModal,
+    paymentType, // Add this
+    paymentData, // Add this
+    paymentFormData, // Add this
+    setPaymentType, // Add this
+    setPaymentFormData, // Add this
+    handlePaymentSubmit, // Add this
     handleModalSearch,
     toggleSelection,
     submitModalSelection,
@@ -367,6 +535,9 @@ const useOpd = () => {
     addNewRow,
     setModalState,
     setPatientSymptoms, // Add this to allow updates from ClinicalNotes component
+    printModalState, // Add print modal state
+    handleMedicinePrescriptionSubmit, // Add prescription submit handler
+    closePrintModal, // Add close print modal handler
     Get,
     Post
   };

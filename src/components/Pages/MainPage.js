@@ -106,6 +106,8 @@ const MainPage = () => {
           </NavLink>
           <NavLink to="/opd" className="nav-item" activeClassName="active">
             OPD
+          </NavLink><NavLink to="/account" className="nav-item" activeClassName="active">
+            Account
           </NavLink>
           <NavLink to="/certificate" className="nav-item" activeClassName="active">
             Certificate

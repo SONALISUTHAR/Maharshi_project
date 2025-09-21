@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import useOpd from './UseOpd';
 import PatientForm from './PatientForm';
 import ClinicalNotes from './ClinicalNotes';
 import MedicinePrescriptionForm from './MedicinePrescriptionForm';
 import SelectionModal from './SelectionModal';
+import PrintPrescriptionModal from './PrintPrescriptionModal';
 import { PostAdd } from '@mui/icons-material';
 
 const Opd = () => {
@@ -15,7 +16,6 @@ const Opd = () => {
     filteredItems,
     hasSearchResults,
     filteredPatients,
-
     patientSymptoms,
     setPatientSymptoms,
     isLoadingPatients,
@@ -36,9 +36,39 @@ const Opd = () => {
     addNewRow,
     setModalState,
     Get,
-    Post
+    Post,
+    paymentType , 
+    paymentData,
+    paymentFormData,
+    setPaymentFormData,
+    handlePaymentSubmit,
+    setPaymentType,
+    printModalState,
+    handleMedicinePrescriptionSubmit,
+    closePrintModal,
+
   } = useOpd();
- console.log(selectedPatient)
+
+  // Add diagnosis state management
+  const [patientDiagnoses, setPatientDiagnoses] = useState([]);
+  const [notes, setNotes] = useState('');
+
+  console.log(selectedPatient);
+
+  // Function to get symptom IDs for OPD submission
+  const getSymptomIds = () => {
+    return patientSymptoms
+      .map(symptom => symptom.symptomToPatientId || symptom.id)
+      .filter(id => id); // Remove any undefined/null values
+  };
+
+  // Function to get diagnosis IDs for OPD submission  
+  const getDiagnosisIds = () => {
+    return patientDiagnoses
+      .map(diagnosis => diagnosis.id)
+      .filter(id => id); // Remove any undefined/null values
+  };
+
   const styles = {
     container: {
       padding: '30px',
@@ -120,6 +150,28 @@ const Opd = () => {
       borderRadius: '4px',
       fontSize: '14px',
     },
+    notesSection: {
+      margin: '20px 0',
+      padding: '15px',
+      border: '1px solid #ccc',
+      borderRadius: '4px',
+      backgroundColor: '#f9f9f9',
+    },
+    notesLabel: {
+      display: 'block',
+      marginBottom: '8px',
+      fontWeight: 'bold',
+      color: '#333',
+    },
+    notesTextarea: {
+      width: '100%',
+      minHeight: '80px',
+      padding: '8px',
+      border: '1px solid #ccc',
+      borderRadius: '4px',
+      fontSize: '14px',
+      resize: 'vertical',
+    }
   };
  
   const handleResultItemHover = (e) => {
@@ -181,20 +233,11 @@ const Opd = () => {
           )}
         </div>
         
-        {/* Selected Patient Info */}
-        {/* {selectedPatient && (
-          <div style={styles.selectedPatientInfo}>
-            <strong>Selected Patient:</strong> {selectedPatient.name || selectedPatient.patient_name}
-            {selectedPatient.case_number && ` (Case: ${selectedPatient.case_number})`}
-          </div>
-        )}
-         */}
         {searchError && (
           <div style={styles.errorText}>{searchError}</div>
         )}
       </div>
 
-   
       <PatientForm 
         formData={patientFormData}
         handleChange={handlePatientChange}
@@ -204,7 +247,6 @@ const Opd = () => {
         selectedPatient={selectedPatient}
       />
 
-
       <ClinicalNotes
         clinicalNotesData={clinicalNotesData}
         openModal={openModal}
@@ -212,18 +254,43 @@ const Opd = () => {
         addNewRow={addNewRow}
         handleClinicalNotesSubmit={handleClinicalNotesSubmit}
         selectedPatient={selectedPatient}
-   
         patientSymptoms={patientSymptoms}
         setPatientSymptoms={setPatientSymptoms}
+        // Add diagnosis props
+        patientDiagnoses={patientDiagnoses}
+        setPatientDiagnoses={setPatientDiagnoses}
+        Get={Get}
+        Post={Post}
       />
+
+      {/* Notes Section */}
+      {/* <div style={styles.notesSection}>
+        <label style={styles.notesLabel}>Additional Notes:</label>
+        <textarea
+          value={notes}
+          onChange={(e) => setNotes(e.target.value)}
+          placeholder="Enter any additional notes for this prescription..."
+          style={styles.notesTextarea}
+        />
+      </div> */}
 
       <MedicinePrescriptionForm 
-      Get={Get}
-      Post={Post}
+        Get={Get}
+        Post={Post}
         selectedPatient={selectedPatient}
-        patientId={selectedPatient?.id} 
+        patientId={selectedPatient?.id}
+        // Pass the symptom and diagnosis IDs
+        selectedSymptoms={getSymptomIds()}
+        selectedDiagnoses={patientDiagnoses}
+        notes={notes}
+        setPaymentType={setPaymentType} 
+        paymentType={paymentType}
+        paymentData={paymentData}
+        paymentFormData={paymentFormData}
+        setPaymentFormData={setPaymentFormData}
+        handlePaymentSubmit={handlePaymentSubmit}
+        handleMedicinePrescriptionSubmit={handleMedicinePrescriptionSubmit}
       />
-
 
       {modalState.isOpen && (
         <SelectionModal
@@ -239,6 +306,13 @@ const Opd = () => {
           clinicalNotesData={clinicalNotesData} 
         />
       )}
+
+      {/* Print Prescription Modal */}
+      <PrintPrescriptionModal
+        isOpen={printModalState.isOpen}
+        prescriptionData={printModalState.prescriptionData}
+        onClose={closePrintModal}
+      />
     </div>
   );
 };

@@ -12,7 +12,7 @@ const MedicineTypeSection = ({
       padding: '15px',
       marginBottom: '20px',
       backgroundColor: '#fff',
-      
+
     },
     sectionTitle: {
       fontSize: '16px',

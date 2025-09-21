@@ -47,7 +47,7 @@ const DiagnosisModal = ({ show, onHide, onSave, Post, Get }) => {
       const res = await Post("diagnosis", { title: trimmed });
       if (res.status === 201 || res.status === 200) {
         toast.success("Diagnosis saved.");
-        // Pass the entire response object which should include the ID
+
         const newDiagnosis = res.data || res;
         onSave(newDiagnosis);
       } else {
@@ -60,7 +60,7 @@ const DiagnosisModal = ({ show, onHide, onSave, Post, Get }) => {
   };
 
   const handleSelect = (item) => {
-    // Pass the entire diagnosis object (which includes id and title)
+
     onSave(item);
   };
 

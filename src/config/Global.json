@@ -1,6 +1,6 @@
 {
   "api": {
-    "host": "http://127.0.0.1:8024",
+    "host": "http://127.0.0.1:8000",
     "patient": "/api/v1/patient/",
     "address": "/api/v1/address/",
     "disease": "/api/v1/disease/",
@@ -14,7 +14,11 @@
     "symptomsToPatient": "/api/v1/symptomsToPatient/",
     "diagnosis":"/api/v1/diagnosis/",
     "medicineToPatient":"/api/v1/medicineToPatient/",
-    "opd":"/api/v1/opd/"
+    "opd":"/api/v1/opd/",
+    "payFees":"/api/v1/payFees/",
+    "rxPrint":"/api/v1/rxPrint/",
+    "getAccountDetails":"/api/v1/getAccountDetails/",
+    "getDueAndPaid":"/api/v1/getDueAndPaid/"
   },
   "version": "1.0",
   "debug": true,

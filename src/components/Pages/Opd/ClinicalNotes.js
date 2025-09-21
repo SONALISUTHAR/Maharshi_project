@@ -7,8 +7,12 @@ import DiagnosisModal from './Diagnosis';
 
 const ClinicalNotes = ({
   selectedPatient,
-  patientSymptoms, // Add this prop
-  setPatientSymptoms // Add this prop to update symptoms
+  patientSymptoms,
+  setPatientSymptoms,
+  patientDiagnoses = [],
+  setPatientDiagnoses,
+  Get: PropGet,
+  Post: PropPost
 }) => {
   const [diagnosisList, setDiagnosisList] = useState([]);
   const [showModal, setShowModal] = useState(false);
@@ -22,9 +26,11 @@ const ClinicalNotes = ({
   const [newSubCategory, setNewSubCategory] = useState("");
   const [savedSymptoms, setSavedSymptoms] = useState([]);
 
-  const { Get, Post, Delete } = useAPI();
+  const { Get, Post, Delete, Put, Patch } = useAPI();
 
-  // Update savedSymptoms when patientSymptoms changes
+  const ApiGet = PropGet || Get;
+  const ApiPost = PropPost || Post;
+
   useEffect(() => {
     if (patientSymptoms && Array.isArray(patientSymptoms)) {
       setSavedSymptoms(patientSymptoms);
@@ -32,6 +38,14 @@ const ClinicalNotes = ({
       setSavedSymptoms([]);
     }
   }, [patientSymptoms]);
+
+  useEffect(() => {
+    if (patientDiagnoses && Array.isArray(patientDiagnoses)) {
+      setDiagnosisList(patientDiagnoses);
+    } else {
+      setDiagnosisList([]);
+    }
+  }, [patientDiagnoses]);
 
   const styles = {
     form: {
@@ -194,7 +208,13 @@ const ClinicalNotes = ({
   };
 
   const handleModalSave = (diagnosis) => {
-    setDiagnosisList(prev => [...prev, diagnosis]);
+    const updatedDiagnoses = [...diagnosisList, diagnosis];
+    setDiagnosisList(updatedDiagnoses);
+
+    if (setPatientDiagnoses) {
+      setPatientDiagnoses(updatedDiagnoses);
+    }
+
     setShowModal(false);
   };
 
@@ -207,7 +227,7 @@ const ClinicalNotes = ({
 
     setSearchingCategories(true);
     try {
-      const response = await Get("symptoms", { search: searchTerm });
+      const response = await ApiGet("symptoms", { search: searchTerm });
       const data = response.results || response;
       setCategories(data);
       setCategoryList(data.map(category => category.category));
@@ -222,14 +242,25 @@ const ClinicalNotes = ({
 
   const handleDeleteDiagnosis = async (diagnosis, index) => {
     if (!diagnosis?.id) {
-      setDiagnosisList(prev => prev.filter((_, i) => i !== index));
+      const updatedDiagnoses = diagnosisList.filter((_, i) => i !== index);
+      setDiagnosisList(updatedDiagnoses);
+
+      if (setPatientDiagnoses) {
+        setPatientDiagnoses(updatedDiagnoses);
+      }
       return;
     }
 
     try {
       await Delete("diagnosis", diagnosis.id);
       toast.success("Diagnosis deleted.");
-      setDiagnosisList(prev => prev.filter(d => d.id !== diagnosis.id));
+
+      const updatedDiagnoses = diagnosisList.filter(d => d.id !== diagnosis.id);
+      setDiagnosisList(updatedDiagnoses);
+
+      if (setPatientDiagnoses) {
+        setPatientDiagnoses(updatedDiagnoses);
+      }
     } catch (err) {
       console.error(err);
       toast.error("Failed to delete diagnosis.");
@@ -242,78 +273,42 @@ const ClinicalNotes = ({
     fetchCategories(value);
   };
 
-
-const handleCategorySave = async () => {
-  const categoryToSave = categoryTitle.trim();
-  if (!categoryToSave) {
-    toast.info("Please enter a category name.");
-    return;
-  }
-
-  // Check if it already exists in the search results
-  const existingCategory = categories.find(cat => cat.category.toLowerCase() === categoryToSave.toLowerCase());
-
-  if (existingCategory) {
-    // Select existing instead of POSTing
-    selectCategory(existingCategory);
-    toast.success(`Selected existing category "${existingCategory.category}"`);
-    return;
-  }
-
-  // Create new category with POST
-  try {
-    const requestData = { category: categoryToSave, subcategories: [] };
-    const response = await Post('symptoms', requestData);
-
-    if (response.status === 201 || response.status === 200) {
-      const newCategory = response.data || response;
-      toast.success("Category created successfully!");
-
-      setCategoryTitle("");
-      setCategories([...categories, newCategory]);
-      setCategoryList([...categoryList, categoryToSave]);
-      setSelectedCategory(newCategory);
-      setSelectedSubCategories([]);
-    } else {
-      toast.error("Failed to save category. Please try again.");
+  const handleCategorySave = async () => {
+    const categoryToSave = categoryTitle.trim();
+    if (!categoryToSave) {
+      toast.info("Please enter a category name.");
+      return;
     }
-  } catch (error) {
-    console.error("Error saving category:", error.response?.data || error);
-    toast.error("An error occurred while saving the category.");
-  }
-};
 
+    const existingCategory = categories.find(cat => cat.category.toLowerCase() === categoryToSave.toLowerCase());
 
+    if (existingCategory) {
+      selectCategory(existingCategory);
+      toast.success(`Selected existing category "${existingCategory.category}"`);
+      return;
+    }
 
+    try {
+      const requestData = { category: categoryToSave, subcategories: [] };
+      const response = await ApiPost('symptoms', requestData);
 
-  // const handleCategorySave = async () => {
-  //   const categoryToSave = categoryTitle.trim();
+      if (response.status === 201 || response.status === 200) {
+        const newCategory = response.data || response;
+        toast.success("Category created successfully!");
 
-  //   if (!categoryToSave) {
-  //     toast.info("Please enter a category name.");
-  //     return;
-  //   }
-
-  //   try {
-  //     const requestData = { category: categoryToSave, subcategories: [] };
-  //     const response = await Post('symptoms', requestData);
-
-  //     if (response.status === 201 || response.status === 200) {
-  //       toast.success("Category saved successfully!");
-  //       const newCategory = response.data || response;
-  //       setCategoryTitle("");
-  //       setCategories([...categories, newCategory]);
-  //       setCategoryList([...categoryList, categoryToSave]);
-  //       setSelectedCategory(newCategory);
-  //       setSelectedSubCategories([]);
-  //     } else {
-  //       toast.error("Failed to save category. Please try again.");
-  //     }
-  //   } catch (error) {
-  //     console.error("Error saving category:", error.response?.data || error);
-  //     toast.error("An error occurred while saving the category.");
-  //   }
-  // };
+        setCategoryTitle("");
+        setCategories([...categories, newCategory]);
+        setCategoryList([...categoryList, categoryToSave]);
+        setSelectedCategory(newCategory);
+        setSelectedSubCategories([]);
+      } else {
+        toast.error("Failed to save category. Please try again.");
+      }
+    } catch (error) {
+      console.error("Error saving category:", error.response?.data || error);
+      toast.error("An error occurred while saving the category.");
+    }
+  };
 
   const selectCategory = (category) => {
     setSelectedCategory(category);
@@ -331,112 +326,102 @@ const handleCategorySave = async () => {
     }
   };
 
-  // const handleAddSubCategory = async () => {
-  //   const trimmedSubCategory = newSubCategory.trim();
-
-  //   if (!trimmedSubCategory) {
-  //     toast.info("Please enter a sub-category name.");
-  //     return;
-  //   }
-
-  //   if (!selectedCategory) {
-  //     toast.error("Please select a category first.");
-  //     return;
-  //   }
-
-  //   try {
-  //     const payload = {
-  //       category: selectedCategory.id,
-  //       subcategories: [trimmedSubCategory]
-  //     };
-
-  //     const response = await Post('symptoms', payload);
-
-  //     if (response.status === 200 || response.status === 201) {
-  //       toast.success("Sub-category added successfully!");
-
-  //       const updatedSubcategories = [...(selectedCategory.subcategories || []), trimmedSubCategory];
-  //       const updatedCategory = {
-  //         ...selectedCategory,
-  //         subcategories: updatedSubcategories
-  //       };
-
-  //       setSelectedCategory(updatedCategory);
-  //       setSelectedSubCategories([...selectedSubCategories, trimmedSubCategory]);
-  //       setNewSubCategory("");
-
-  //       setCategories(prev => prev.map(cat =>
-  //         cat.id === selectedCategory.id ? updatedCategory : cat
-  //       ));
-  //     } else {
-  //       toast.error("Failed to add sub-category.");
-  //     }
-  //   } catch (error) {
-  //     console.error("Error adding sub-category:", error.response?.data || error);
-
-  //     if (error.response?.data?.category && error.response.data.category.includes("already exists")) {
-  //       toast.error("This sub-category already exists. Please choose a different name.");
-  //     } else {
-  //       toast.error("Error while saving sub-category.");
-  //     }
-  //   }
-  // };
-
-
-
-
-
-
   const handleAddSubCategory = async () => {
-  const trimmedSubCategory = newSubCategory.trim();
+    const trimmedSubCategory = newSubCategory.trim();
 
-  if (!trimmedSubCategory) {
-    toast.info("Please enter a sub-category name.");
-    return;
-  }
-
-  if (!selectedCategory) {
-    toast.error("Please select a category first.");
-    return;
-  }
-
-  // Don't allow duplicates
-  if (selectedCategory.subcategories?.includes(trimmedSubCategory)) {
-    toast.error("This sub-category already exists.");
-    return;
-  }
-
-  try {
-    const updatedSubcategories = [...(selectedCategory.subcategories || []), trimmedSubCategory];
-
-    // PATCH the category with updated subcategories
-    const payload = { subcategories: updatedSubcategories };
-
-    const response = await Post(`symptoms/${selectedCategory.id}/`, payload, { method: 'PATCH' });
-
-    if (response.status === 200 || response.status === 201) {
-      toast.success("Sub-category added successfully!");
-
-      const updatedCategory = {
-        ...selectedCategory,
-        subcategories: updatedSubcategories
-      };
-
-      setSelectedCategory(updatedCategory);
-      setSelectedSubCategories(updatedSubcategories);
-      setNewSubCategory("");
-
-      setCategories(prev =>
-        prev.map(cat => (cat.id === updatedCategory.id ? updatedCategory : cat))
-      );
-    } else {
-      toast.error("Failed to update category.");
+    if (!trimmedSubCategory) {
+      toast.info("Please enter a sub-category name.");
+      return;
     }
-  } catch (error) {
-    console.error("Error patching sub-category:", error.response?.data || error);
-    toast.error("Error updating sub-category.");
-  }
-};
+
+    if (!selectedCategory) {
+      toast.error("Please select a category first.");
+      return;
+    }
+
+    if (selectedCategory.subcategories?.includes(trimmedSubCategory)) {
+      toast.error("This sub-category already exists.");
+      return;
+    }
+
+    try {
+      const updatedSubcategories = [
+        ...(selectedCategory.subcategories || []),
+        trimmedSubCategory
+      ];
+
+      let response;
+
+      if (Patch) {
+        response = await Patch(
+          "symptoms",
+          selectedCategory.id,
+          { subcategories: updatedSubcategories }
+        );
+      } else if (Put) {
+        response = await Put(`symptoms/${selectedCategory.id}/`, {
+          category: selectedCategory.category,
+          subcategories: updatedSubcategories
+        });
+      } else {
+        const postData = {
+          category: selectedCategory.category,
+          subcategories: updatedSubcategories
+        };
+        response = await ApiPost(`symptoms/${selectedCategory.id}/`, postData);
+      }
+
+      if (response.status === 200 || response.status === 201) {
+        toast.success("Sub-category added successfully!");
+
+        const updatedCategory = {
+          ...selectedCategory,
+          subcategories: updatedSubcategories
+        };
+
+        setSelectedCategory(updatedCategory);
+        setSelectedSubCategories([...selectedSubCategories, trimmedSubCategory]);
+        setNewSubCategory("");
+
+        setCategories(prev =>
+          prev.map(cat => (cat.id === updatedCategory.id ? updatedCategory : cat))
+        );
+      } else {
+        toast.error("Failed to update category.");
+      }
+    } catch (error) {
+      console.error("Error updating sub-category:", error.response?.data || error);
+
+      if (error.response?.status === 405) {
+        try {
+          const fallbackData = {
+            category: selectedCategory.category,
+            subcategories: [...(selectedCategory.subcategories || []), trimmedSubCategory]
+          };
+
+          const fallbackResponse = await ApiPost("symptoms", fallbackData);
+
+          if (fallbackResponse.status === 200 || fallbackResponse.status === 201) {
+            toast.success("Sub-category added successfully!");
+
+            const updatedCategory = {
+              ...selectedCategory,
+              subcategories: [...(selectedCategory.subcategories || []), trimmedSubCategory]
+            };
+
+            setSelectedCategory(updatedCategory);
+            setSelectedSubCategories([...selectedSubCategories, trimmedSubCategory]);
+            setNewSubCategory("");
+          }
+        } catch (fallbackError) {
+          console.error("Fallback error:", fallbackError.response?.data || fallbackError);
+          toast.error("Error updating sub-category.");
+        }
+      } else {
+        toast.error("Error updating sub-category.");
+      }
+    }
+  };
 
   const handleSubmitSymptoms = async () => {
     if (!selectedCategory) {
@@ -458,7 +443,7 @@ const handleCategorySave = async () => {
 
       console.log("Payload being sent:", payload);
 
-      const response = await Post('symptomsToPatient', payload);
+      const response = await ApiPost('symptomsToPatient', payload);
 
       if (response.status === 201 || response.status === 200) {
         toast.success("Symptoms saved successfully!");
@@ -467,10 +452,11 @@ const handleCategorySave = async () => {
           id: response.data?.id || Date.now(),
           category: selectedCategory.category,
           categoryId: selectedCategory.id,
-          subcategories: [...selectedSubCategories]
+          subcategories: [...selectedSubCategories],
+
+          symptomToPatientId: response.data?.id || response.id
         };
-        
-        // Update both local state and the parent component state
+
         const updatedSymptoms = [...savedSymptoms, newSymptom];
         setSavedSymptoms(updatedSymptoms);
         if (setPatientSymptoms) {
@@ -493,11 +479,10 @@ const handleCategorySave = async () => {
 
   const handleRemoveSymptom = async (symptomId) => {
     try {
-      // Try to delete from the server if it has a valid ID (not a timestamp-based local ID)
       if (typeof symptomId === 'string' && symptomId.length > 10) {
         await Delete('symptomsToPatient', symptomId);
       }
-      
+
       const updatedSymptoms = savedSymptoms.filter(symptom => symptom.id !== symptomId);
       setSavedSymptoms(updatedSymptoms);
       if (setPatientSymptoms) {
@@ -506,7 +491,6 @@ const handleCategorySave = async () => {
       toast.success("Symptom removed successfully!");
     } catch (error) {
       console.error("Error removing symptom:", error);
-      // Still remove from local state even if server deletion fails
       const updatedSymptoms = savedSymptoms.filter(symptom => symptom.id !== symptomId);
       setSavedSymptoms(updatedSymptoms);
       if (setPatientSymptoms) {
@@ -537,7 +521,6 @@ const handleCategorySave = async () => {
         + Add New Symptoms Category
       </button>
 
-      {/* Patient Symptoms Table */}
       <div style={styles.symptomsTableContainer}>
         <h3 style={styles.symptomsTableTitle}>Patient Symptoms</h3>
         {savedSymptoms.length === 0 ? (
@@ -598,7 +581,6 @@ const handleCategorySave = async () => {
         </div>
       )}
 
-      {/* Category Modal */}
       <Modal show={showCategoryModal} onHide={handleModalClose}>
         <Modal.Header closeButton>
           <Modal.Title>Add Symptoms Category</Modal.Title>
@@ -658,7 +640,6 @@ const handleCategorySave = async () => {
               </div>
             )}
 
-            {/* Sub-categories selection */}
             {selectedCategory && (
               <div className="mt-3">
                 <h6>Sub-categories for "{selectedCategory.category}":</h6>
@@ -715,7 +696,6 @@ const handleCategorySave = async () => {
         </Modal.Footer>
       </Modal>
 
-      {/* Diagnosis Section */}
       <div style={styles.diagnosisContainer}>
         <h2 style={styles.formTitle}>Diagnosis Form</h2>
 
@@ -750,8 +730,8 @@ const handleCategorySave = async () => {
           show={showModal}
           onHide={() => setShowModal(false)}
           onSave={handleModalSave}
-          Get={Get}
-          Post={Post}
+          Get={ApiGet}
+          Post={ApiPost}
         />
       </div>
     </div>

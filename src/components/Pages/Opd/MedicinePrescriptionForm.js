@@ -18,11 +18,18 @@ const MedicinePrescriptionForm = ({
   patientId,
   Get,
   Post, 
-
-  selectedSymptoms = [], // Array of symptom IDs
-  selectedDiagnoses = [], // Array of diagnosis objects from DiagnosisModal
+  setPaymentType,
+  paymentType, 
+  paymentData, 
+  paymentFormData, 
+  setPaymentFormData, 
+  handlePaymentSubmit,
+  handleMedicinePrescriptionSubmit, 
+  selectedSymptoms = [], 
+  selectedDiagnoses = [], 
   notes = ''
 }) => {
+  const [isPayingFees, setIsPayingFees] = useState(false);
   const [rxDays, setRxDays] = useState(0);
   const [rxType, setRxType] = useState('');
   const [showRxPopup, setShowRxPopup] = useState(false);
@@ -55,8 +62,6 @@ const MedicinePrescriptionForm = ({
     { key: "Other", name: "Other", icon: "📦" }
   ];
 
-  // console.log(selectedPatient)
-  
   const commonInstructions = [
     "Take before meals",
     "Take after meals",
@@ -75,10 +80,9 @@ const MedicinePrescriptionForm = ({
     fetchMedicineInstructions();
   }, []);
 
-  // Function to fetch medicine instructions from API
   const fetchMedicineInstructions = async () => {
     try {
-      // Check if Get function is available
+
       if (!Get || typeof Get !== 'function') {
         console.error('Get function is not available. Please check if it is passed as a prop.');
         setMedicineInstructions([]);
@@ -91,12 +95,11 @@ const MedicinePrescriptionForm = ({
 
       const instructionsArray = Array.isArray(data) ? data : [];
       setMedicineInstructions(instructionsArray);
-      
-      // Set default instruction ID if available
+
       if (instructionsArray.length > 0) {
         setSelectedInstructionId(instructionsArray[0].id);
       }
-      
+
       console.log('Medicine instructions fetched:', instructionsArray);
     } catch (error) {
       console.error('Error fetching medicine instructions:', error.response?.data || error);
@@ -104,10 +107,10 @@ const MedicinePrescriptionForm = ({
     }
   };
 console.log(patientId)
-  // Function to create medicine to patient relationship
+
   const createMedicineToPatient = async (medicineId, instructionId, dose) => {
     try {
-      // Check if Post function is available
+
       if (!Post || typeof Post !== 'function') {
         throw new Error('Post function is not available. Please check if it is passed as a prop.');
       }
@@ -116,16 +119,16 @@ console.log(patientId)
         medicine: medicineId,
         instruction: instructionId,
         dose: dose,
-        date: new Date().toISOString().split('T')[0], // Current date in YYYY-MM-DD format
+        date: new Date().toISOString().split('T')[0], 
         patient: patientId
       };
-      
+
       console.log('Creating medicine to patient relationship:', medicineToPatientPayload);
-      
+
       const response = await Post('medicineToPatient', medicineToPatientPayload);
-      
+
       console.log('Medicine to patient response:', response);
-      
+
       if (response.status === 201 || response.status === 200) {
         return response.data || response;
       } else {
@@ -137,186 +140,131 @@ console.log(patientId)
     }
   };
 
-  // const handleMedicinePrescriptionSubmit = async () => {
-  //   if (!patientId) {
-  //     alert('Patient ID is required');
-  //     return;
-  //   }
-
-  //   if (medicineList.length === 0) {
-  //     alert('Please add at least one medicine');
-  //     return;
-  //   }
-
-  //   if (!rxDays || rxDays === 0) {
-  //     alert('Please select treatment duration');
-  //     return;
-  //   }
-
-  //   // Check if Post function is available
-  //   if (!Post || typeof Post !== 'function') {
-  //     alert('Post function is not available. Please check if it is passed as a prop.');
-  //     return;
-  //   }
-
-  //   setSubmitting(true);
-    
-  //   try {
-  //     // Separate medicines into categories for the API payload
-  //     const medicineToPatient = [];
-  //     const otherMedicine = [];
-
-  //     medicineList.forEach(medicine => {
-  //       if (medicine.medicineData && medicine.medicineData.id) {
-  //         // If medicine has API data with ID, add to medicine_to_patient
-  //         medicineToPatient.push(medicine.medicineData.id);
-  //       } else {
-  //         // If medicine doesn't have API data, it might be a custom entry
-  //         otherMedicine.push({
-  //           name: medicine.name,
-  //           category: medicine.category,
-  //           dose: medicine.dose,
-  //           instruction: medicine.instruction
-  //         });
-  //       }
-  //     });
-
-  //     // Prepare the payload
-  //     const payload = {
-  //       patient: patientId,
-  //       date: new Date().toISOString().split('T')[0], // Current date in YYYY-MM-DD format
-  //       symptoms: selectedSymptoms, // Array of symptom IDs
-  //       diagnosis: selectedDiagnoses.map(d => d.id), // Extract IDs from diagnosis objects
-  //       medicine_to_patient: medicineToPatient, // Array of medicine IDs from API
-  //       other_medicine: otherMedicine, // Array of custom medicine objects
-  //       rx_days: `${rxDays} days`, // Format as string with "days"
-  //       notes: notes || '' // Notes from parent component
-  //     };
-
-  //     console.log('Submitting payload:', payload);
-
-  //     // Make the API call
-  //     const response = await Post('opd', payload);
-      
-  //     if (response.status === 201 || response.status === 200) {
-  //       alert('Prescription submitted successfully!');
-        
-  //       // Reset form
-  //       setMedicineList([]);
-  //       setMedicineFields({});
-  //       setCategoryDoses({});
-  //       setManualDoses({});
-  //       setRxDays(0);
-  //       setRxType('');
-        
-  //       // Call parent handler if provided
-  //       if (handleMedicinePrescriptionChange) {
-  //         handleMedicinePrescriptionChange(response.data || response);
-  //       }
-  //     } else {
-  //       throw new Error('Failed to submit prescription');
-  //     }
-  //   } catch (error) {
-  //     console.error('Error submitting prescription:', error);
-  //     alert('Error submitting prescription. Please try again.');
-  //   } finally {
-  //     setSubmitting(false);
-  //   }
-  // };
- 
-  
-
-
-  const handleMedicinePrescriptionSubmit = async () => {
-  if (!patientId) {
-    alert('Patient ID is required');
-    return;
-  }
-
-  if (medicineList.length === 0) {
-    alert('Please add at least one medicine');
-    return;
-  }
-
-  if (!rxDays || rxDays === 0) {
-    alert('Please select treatment duration');
-    return;
-  }
-
-  // Check if Post function is available
-  if (!Post || typeof Post !== 'function') {
-    alert('Post function is not available. Please check if it is passed as a prop.');
-    return;
-  }
-
-  setSubmitting(true);
-
-  try {
-    // Collect medicine_to_patient IDs from list
-    const medicineToPatientIds = [];
-    const otherMedicines = [];
-
-    medicineList.forEach((med) => {
-      if (med.medicineToPatientId) {
-        // Medicine was added via API — collect ID
-        medicineToPatientIds.push(med.medicineToPatientId);
-      } else {
-        // Custom (manual) medicine entry
-        otherMedicines.push({
-          name: med.name,
-          category: med.category,
-          dose: med.dose,
-          instruction: med.instruction,
-        });
-      }
-    });
-
-    // Construct the payload for OPD POST request
-    const payload = {
-      patient: patientId,
-      date: new Date().toISOString().split('T')[0], // e.g., "2025-07-25"
-      symptoms: selectedSymptoms, // array of symptom UUIDs
-      diagnosis: selectedDiagnoses.map(d => d.id), // extract only diagnosis IDs
-      medicine_to_patient: medicineToPatientIds, // IDs from medicineToPatient API
-      other_medicine: otherMedicines, // any custom entries
-      rx_days: `${rxDays} days`,
-      notes: notes || ''
-    };
-
-    console.log('Submitting OPD payload:', payload);
-
-    const response = await Post('opd', payload);
-
-    if (response.status === 201 || response.status === 200) {
-      alert('Prescription submitted successfully!');
-
-      // Clear form
-      setMedicineList([]);
-      setMedicineFields({});
-      setCategoryDoses({});
-      setManualDoses({});
-      setRxDays(0);
-      setRxType('');
-
-      // Optional: notify parent
-      if (handleMedicinePrescriptionChange) {
-        handleMedicinePrescriptionChange(response.data || response);
-      }
-    } else {
-      throw new Error('Failed to submit prescription');
+  const handleSubmitPrescription = async () => {
+    if (!patientId) {
+      alert('Patient ID is required');
+      return;
     }
 
-  } catch (error) {
-    console.error('Error submitting prescription:', error);
-    alert('Error submitting prescription. Please try again.');
-  } finally {
-    setSubmitting(false);
-  }
-};
+    if (medicineList.length === 0) {
+      alert('Please add at least one medicine');
+      return;
+    }
+
+    if (!rxDays || rxDays === 0) {
+      alert('Please select treatment duration');
+      return;
+    }
+
+    if (!selectedSymptoms || selectedSymptoms.length === 0) {
+      alert('Please add at least one symptom before submitting the prescription');
+      return;
+    }
+
+    if (!selectedDiagnoses || selectedDiagnoses.length === 0) {
+      alert('Please add at least one diagnosis before submitting the prescription');
+      return;
+    }
+
+    if (!Post || typeof Post !== 'function') {
+      alert('Post function is not available. Please check if it is passed as a prop.');
+      return;
+    }
+
+    setSubmitting(true);
+
+    try {
+
+      const medicineToPatientIds = [];
+      const otherMedicines = [];
+
+      medicineList.forEach((med) => {
+        if (med.medicineToPatientId) {
+
+          medicineToPatientIds.push(med.medicineToPatientId);
+        } else {
+
+          otherMedicines.push({
+            name: med.name,
+            category: med.category,
+            dose: med.dose,
+            instruction: med.instruction,
+          });
+        }
+      });
+
+      const payload = {
+        patient: patientId,
+        date: new Date().toISOString().split('T')[0], 
+        symptoms: selectedSymptoms, 
+        diagnosis: selectedDiagnoses.map(d => d.id), 
+        medicine_to_patient: medicineToPatientIds, 
+        other_medicine: otherMedicines, 
+        rx_days: `${rxDays} days`,
+        notes: notes || ''
+      };
+
+      const paymentPayload = {
+        payment_option: paymentType,
+        patient_id: patientId,
+        payment_mode: paymentFormData.payment_mode,
+        today_fee: String(paymentFormData.today_fee || paymentData?.individual?.today_fee || 0), 
+        pay_opening_balance: false,
+        amount_pay: String(paymentFormData.amount_pay || 0),
+        notes: paymentFormData.notes || 'Prescription payment',
+        date: paymentFormData.date || new Date().toISOString().split('T')[0],
+        previous_group_advance: paymentType === 'group'
+      };
+
+      try {
+        const paymentResponse = await Post('payFees', paymentPayload);
+        console.log('Payment API response:', paymentResponse);
+      } catch (paymentError) {
+        console.error('Payment API failed, but continuing with OPD:', paymentError);
+
+      }
+
+      const opdResponse = await Post('opd', payload);
+      console.log('OPD API response:', opdResponse);
+
+      if (opdResponse.status === 201 || opdResponse.status === 200) {
+        alert('Prescription submitted successfully!');
+
+        setMedicineList([]);
+        setMedicineFields({});
+        setCategoryDoses({});
+        setManualDoses({});
+        setRxDays(0);
+        setRxType('');
+        setPaymentFormData({
+          amount_pay: 0,
+          payment_mode: 'unpaied',
+          notes: ''
+        });
+
+        if (handleMedicinePrescriptionSubmit) {
+          await handleMedicinePrescriptionSubmit(patientId);
+        }
+
+        if (handleMedicinePrescriptionChange) {
+          handleMedicinePrescriptionChange(opdResponse.data || opdResponse);
+          console.log(opdResponse.data)
+        }
+      } else {
+        throw new Error('Failed to submit prescription');
+      }
+
+    } catch (error) {
+      console.error('Error submitting prescription:', error);
+      alert('Error submitting prescription. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   const fetchMedicines = async () => {
     try {
-      // Check if Get function is available
+
       if (!Get || typeof Get !== 'function') {
         console.error('Get function is not available. Please check if it is passed as a prop.');
         setApiMedicines([]);
@@ -390,7 +338,7 @@ console.log(patientId)
       instruction: '',
       medicineData: null
     };
-    
+
     setMedicineFields(prev => ({
       ...prev,
       [category]: [...(prev[category] || []), newField]
@@ -415,10 +363,9 @@ console.log(patientId)
     }
   };
 
-  // Modified selectMedicine function to call medicineToPatient API immediately
   const selectMedicine = async (medicine, category, id) => {
     try {
-      // Check if required functions are available
+
       if (!Post || typeof Post !== 'function') {
         alert('Post function is not available. Please check if it is passed as a prop.');
         return;
@@ -435,45 +382,48 @@ console.log(patientId)
       }
 
       setLoading(true);
-      
-      // Update the field with selected medicine
+
       updateMedicineField(category, id, 'name', medicine.name);
       updateMedicineField(category, id, 'medicineData', medicine);
-      
-      // Get the dose for this category
-      let dose = categoryDoses[category] || "6 tab per day"; // Default dose
+
+      let dose = categoryDoses[category] || "6 tab per day";
       if (dose === "manual" && manualDoses[category]) {
         dose = manualDoses[category];
       }
-      
-      // Call medicineToPatient API immediately when medicine is selected
+
       const medicineToPatientResponse = await createMedicineToPatient(
-        medicine.id, 
-        selectedInstructionId, // Use the selected instruction ID from the fetched list
+        medicine.id,
+        selectedInstructionId,
         dose
       );
-      
+
       console.log('Medicine to patient relationship created:', medicineToPatientResponse);
-      
-      // Store the relationship data in the field for later use
+
       updateMedicineField(category, id, 'medicineToPatientId', medicineToPatientResponse.id);
       updateMedicineField(category, id, 'instructionId', selectedInstructionId);
-      
-      // Set instruction from the selected instruction
+
       const selectedInstruction = medicineInstructions.find(inst => inst.id === selectedInstructionId);
       const instructionText = selectedInstruction?.instruction_title || "Take as directed";
       updateMedicineField(category, id, 'instruction', instructionText);
-      
+
       setOpenDropdownId(null);
-      
-      // Show success message
+
+      addToMedicineList(category, {
+        id,
+        category,
+        name: medicine.name,
+        instruction: instructionText,
+        dose: dose,
+        medicineData: medicine,
+        medicineToPatientId: medicineToPatientResponse.id,
+        instructionId: selectedInstructionId
+      });
+
       alert('Medicine added successfully to patient!');
-      
     } catch (error) {
       console.error('Error selecting medicine:', error);
       alert(`Error adding medicine: ${error.message}. Please try again.`);
-      
-      // Reset the field on error
+
       updateMedicineField(category, id, 'name', '');
       updateMedicineField(category, id, 'medicineData', null);
       updateMedicineField(category, id, 'instruction', '');
@@ -504,11 +454,11 @@ console.log(patientId)
   const addToMedicineList = (category, field) => {
     if (field.name) {
       let dose = categoryDoses[category] || "Not calculated";
-      
+
       if (dose === "manual" && manualDoses[category]) {
         dose = manualDoses[category];
       }
-      
+
       const newMedicine = {
         id: Date.now(),
         category,
@@ -535,14 +485,14 @@ console.log(patientId)
 
   const getFilteredMedicines = (category, id) => {
     if (openDropdownId !== id) return [];
-    
+
     const categoryMedicines = apiMedicines.filter(med => 
       med.category_title === category || 
       (category === "Mother_Tincture" && med.category_title === "Mother Tincture")
     );
-    
+
     if (!medicineSearch) return categoryMedicines;
-    
+
     return categoryMedicines.filter(med => 
       med.name.toLowerCase().includes(medicineSearch.toLowerCase())
     );
@@ -555,7 +505,7 @@ console.log(patientId)
           <div className="loading-spinner">Processing...</div>
         </div>
       )}
-      
+
       {(showRxPopup || showInstructionPopup) && (
         <div className="overlay" onClick={closePopups}>
           {showRxPopup && (
@@ -647,21 +597,7 @@ console.log(patientId)
                   </div>
                 )}
               </div>
-              {/* <div>
-                <label>Medicine Instruction</label>
-                <select 
-                  value={selectedInstructionId} 
-                  onChange={(e) => setSelectedInstructionId(e.target.value)}
-                  className="instruction-select"
-                >
-                  <option value="">Select Instruction</option>
-                  {medicineInstructions.map(instruction => (
-                    <option key={instruction.id} value={instruction.id}>
-                      {instruction.instruction_title}
-                    </option>
-                  ))}
-                </select>
-              </div> */}
+              {}
             </div>
           </section>
 
@@ -792,11 +728,163 @@ console.log(patientId)
             )}
           </section>
 
+          <section className="payment-section">
+  <h2>Payment Information</h2>
+  <div className="payment-type-selector">
+    <label>Payment Type:</label>
+    <select 
+      value={paymentType} 
+      onChange={(e) => setPaymentType(e.target.value)}
+    >
+      <option value="individual">Individual</option>
+      <option value="group">Group</option>
+    </select>
+  </div>
+
+  {paymentType === 'individual' && paymentData?.individual && (
+    <div className="payment-details">
+      <h3>Individual Payment Details</h3>
+      <div className="read-only-fields">
+        <div>
+          <label>Previous Advance:</label>
+          <span>{paymentData.individual.previous_advance || 0}</span>
+        </div>
+        <div>
+          <label>Previous Due:</label>
+          <span>{paymentData.individual.previous_due || 0}</span>
+        </div>
+        <div>
+          <label>Today's Fee:</label>
+          <input 
+            type="number" 
+            value={paymentFormData.today_fee !== undefined ? paymentFormData.today_fee : (paymentData.individual.today_fee || 0)} 
+            onChange={(e) => setPaymentFormData({
+              ...paymentFormData,
+              today_fee: parseFloat(e.target.value) || 0
+            })} 
+          />
+        </div>
+        <div>
+          <label>Total Before Payment:</label>
+          <span>{paymentData.individual.total_before_pay || 0}</span>
+        </div>
+      </div>
+
+      <div className="editable-fields">
+        <div>
+          <label>Date:</label>
+          <input 
+            type="date" 
+            value={paymentFormData.date || new Date().toISOString().split('T')[0]} 
+            onChange={(e) => setPaymentFormData({
+              ...paymentFormData,
+              date: e.target.value
+            })} 
+          />
+        </div>
+        <div>
+          <label>Amount to Pay:</label>
+          <input 
+            type="number" 
+            value={paymentFormData.amount_pay} 
+            onChange={(e) => setPaymentFormData({
+              ...paymentFormData,
+              amount_pay: parseFloat(e.target.value) || 0
+            })} 
+          />
+        </div>
+        <div>
+          <label>Payment Mode:</label>
+          <select 
+            value={paymentFormData.payment_mode} 
+            onChange={(e) => setPaymentFormData({
+              ...paymentFormData,
+              payment_mode: e.target.value
+            })}
+          >
+            <option value="unpaied">Unpaid</option>
+            <option value="cash">Cash</option>
+            <option value="card">Card</option>
+            <option value="upi">UPI</option>
+            <option value="bank_transfer">Bank Transfer</option>
+          </select>
+        </div>
+        <div>
+          <label>Notes:</label>
+          <textarea 
+            value={paymentFormData.notes} 
+            onChange={(e) => setPaymentFormData({
+              ...paymentFormData,
+              notes: e.target.value
+            })} 
+            placeholder="Additional payment notes"
+          />
+        </div>
+      </div>
+
+      <div className="read-only-fields">
+        <div>
+          <label>After Payment Due:</label>
+          <span>{paymentData.individual.after_payment_due || 0}</span>
+        </div>
+        <div>
+          <label>Advance Payment:</label>
+          <span>{paymentData.individual.advance_payment || 0}</span>
+        </div>
+      </div>
+    </div>
+  )}
+
+  {paymentType === 'group' && paymentData?.group && (
+    <div className="payment-details">
+      <h3>Group Payment Details</h3>
+      <div className="read-only-fields">
+        <div>
+          <label>Date:</label>
+          <input 
+            type="date" 
+            value={paymentFormData.date || new Date().toISOString().split('T')[0]} 
+            onChange={(e) => setPaymentFormData({
+              ...paymentFormData,
+              date: e.target.value
+            })} 
+          />
+        </div>
+        <div>
+          <label>Previous Advance:</label>
+          <span>{paymentData.group.previous_advance || 0}</span>
+        </div>
+        <div>
+          <label>Payment Received:</label>
+          <span>{paymentData.group.payment_received || 0}</span>
+        </div>
+        <div>
+          <label>Pay for Today:</label>
+          <span>{paymentData.group.pay_for_today || 0}</span>
+        </div>
+        <div>
+          <label>Total Advance:</label>
+          <span>{paymentData.group.total_advance || 0}</span>
+        </div>
+      </div>
+      <div className="payment-actions">
+    {}
+  </div>
+    </div>
+  )}
+
+  {}
+  {!paymentData?.individual && !paymentData?.group && (
+    <div className="payment-loading">
+      <p>Loading payment information...</p>
+    </div>
+  )}
+</section>
           <footer className="form-footer">
             <button 
               className="btn-primary large" 
-              onClick={handleMedicinePrescriptionSubmit} 
-              // disabled={submitting || medicineList.length === 0 || !patientId || rxDays === 0 || loading}
+              onClick={handleSubmitPrescription} 
+
             >
               {submitting ? 'Submitting...' : 'Submit Prescription'}
             </button>
@@ -804,6 +892,7 @@ console.log(patientId)
         </div>
       </div>
     </div>
+
   );
 };
 
